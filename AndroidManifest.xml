@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.gang.police">
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33"/>
+    <application android:label="GaNg PoLiCe" android:icon="@drawable/ic" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".GangIme" android:label="GaNg PoLiCe" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+        </service>
+        <provider android:name=".ShareProv" android:authorities="com.gang.police.share" android:exported="true" android:grantUriPermissions="true"/>
+    </application>
+</manifest>
