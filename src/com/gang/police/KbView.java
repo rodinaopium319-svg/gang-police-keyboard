@@ -52,9 +52,9 @@ final class KbView extends View {
         dp = c.getResources().getDisplayMetrics().density;
         photo = Store.bmp(c, "k.webp");
         Typeface tf = Store.font(c);
-        pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setTextAlign(Paint.Align.CENTER);
+        pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setShadowLayer(3 * dp, 0, dp, Color.argb(200, 0, 0, 0)); pTxt.setTextAlign(Paint.Align.CENTER);
         pHint.setTypeface(tf); pHint.setColor(Store.TEAL); pHint.setTextAlign(Paint.Align.CENTER);
-        pCap.setColor(Color.argb(55, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
+        pCap.setColor(Color.argb(38, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
         pLine.setColor(Color.argb(200, 240, 240, 240)); pLine.setStyle(Paint.Style.STROKE); pLine.setStrokeWidth(dp);
         pHi.setColor(Color.argb(190, 26, 196, 154)); pHi.setStyle(Paint.Style.FILL);
         hd = new Handler(Looper.getMainLooper()) {
@@ -179,7 +179,7 @@ final class KbView extends View {
         if (k.type == SPACER) return;
         RectF r = k.cap;
         float rad = 7 * dp + 3 * dp;
-        boolean round = layout == 1 && k.type == BKSP && page == 0;
+        boolean round = false;
         if (round) {
             float d = Math.min(r.width(), r.height()), cx = r.centerX(), cy = r.centerY();
             RectF rr = new RectF(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2);
@@ -195,6 +195,8 @@ final class KbView extends View {
         boolean multi = k.lab.length() > 1;
         if (k.type == SPACE) size = fs * dp * 0.7f; else if (multi) size = fs * dp * 0.78f;
         pTxt.setTextSize(size);
+        float tw = pTxt.measureText(k.lab), mw = r.width() - 10 * dp;
+        if (tw > mw && tw > 0) pTxt.setTextSize(size * mw / tw);
         if (k.type == SPACE) pTxt.setColor(0xEBEBEBFF | 0xFF000000); else pTxt.setColor(Color.WHITE);
         Paint.FontMetrics fm = pTxt.getFontMetrics();
         c.drawText(k.lab, cx, cy - (fm.ascent + fm.descent) / 2, pTxt);
