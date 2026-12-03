@@ -40,6 +40,7 @@ final class KbView extends View {
     long lastShift = 0;
     ArrayList<ArrayList<Key>> rows = new ArrayList<ArrayList<Key>>();
     Bitmap cache, photo;
+    final Paint pShape = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint pCap = new Paint(Paint.ANTI_ALIAS_FLAG), pLine = new Paint(Paint.ANTI_ALIAS_FLAG), pTxt = new Paint(Paint.ANTI_ALIAS_FLAG), pHint = new Paint(Paint.ANTI_ALIAS_FLAG), pHi = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Key[] down = new Key[24];
     final int[] ccDown = new int[24];
@@ -69,6 +70,7 @@ final class KbView extends View {
     void apply(int layout, int fs, int ksz) {
         this.layout = layout; this.fs = fs; this.ksz = ksz;
         page = 0; shift = false; caps = false;
+        for (int i = 0; i < 5; i++) rowSets[i] = null;
         build(); layoutKeys(); invalidate();
     }
 
@@ -143,15 +145,26 @@ final class KbView extends View {
 
     private void rtl(ArrayList<Key> r) { java.util.Collections.reverse(r); }
 
-    void setPage(int p) { page = p; shift = false; caps = false; build(); layoutKeys(); invalidate(); }
+    final Bitmap[] caches = new Bitmap[5];
+    final Object[] rowSets = new Object[5];
+
+    int st() { return page == 0 ? 0 : page == 1 ? (caps ? 3 : shift ? 2 : 1) : 4; }
+
+    @SuppressWarnings("unchecked")
+    void select() {
+        int s = st();
+        if (rowSets[s] == null) return;
+        rows = (ArrayList<ArrayList<Key>>) rowSets[s];
+        cache = caches[s];
+    }
+
+    void setPage(int p) { page = p; shift = false; caps = false; select(); invalidate(); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { layoutKeys(); }
 
-    void layoutKeys() {
-        int W = getWidth(), H = getHeight();
-        if (W <= 0 || H <= 0) return;
+    void rects(int W, int H) {
         float rh = H / (float) rows.size();
-        float gap = dp * (5f - (ksz - 5) * 0.4f); // key size 0.5x => 5dp gap, 1.5x => 1dp
+        float gap = dp * (5f - (ksz - 5) * 0.4f);
         if (gap < dp) gap = dp;
         for (int i = 0; i < rows.size(); i++) {
             ArrayList<Key> r = rows.get(i);
@@ -164,15 +177,30 @@ final class KbView extends View {
                 x += wp;
             }
         }
-        if (cache != null) cache.recycle();
-        cache = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(cache);
-        if (preview) { } else if (photo != null) {
-            float s = Math.max(W / (float) photo.getWidth(), H / (float) photo.getHeight());
-            Matrix m = new Matrix(); m.postScale(s, s);
-            c.drawBitmap(photo, m, new Paint(Paint.FILTER_BITMAP_FLAG));
-        } else c.drawColor(0xFF202020);
-        for (ArrayList<Key> r : rows) for (Key k : r) drawKey(c, k, false);
+    }
+
+    void layoutKeys() {
+        int W = getWidth(), H = getHeight();
+        if (W <= 0 || H <= 0) return;
+        int sp = page; boolean ss = shift, sc = caps;
+        for (int s = 0; s < 5; s++) {
+            page = s == 0 ? 0 : s == 4 ? 2 : 1; shift = s == 2; caps = s == 3;
+            build();
+            rects(W, H);
+            if (caches[s] != null) caches[s].recycle();
+            Bitmap bm = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bm);
+            if (preview) { } else if (photo != null) {
+                float sc2 = Math.max(W / (float) photo.getWidth(), H / (float) photo.getHeight());
+                Matrix m = new Matrix(); m.postScale(sc2, sc2);
+                c.drawBitmap(photo, m, new Paint(Paint.FILTER_BITMAP_FLAG));
+            } else c.drawColor(0xFF202020);
+            for (ArrayList<Key> r : rows) for (Key k : r) drawKey(c, k, false);
+            caches[s] = bm; rowSets[s] = rows;
+            if (preview && s == 1) break;
+        }
+        page = sp; shift = ss; caps = sc;
+        select();
     }
 
     private void drawKey(Canvas c, Key k, boolean pressed) {
@@ -207,7 +235,7 @@ final class KbView extends View {
     }
 
     private void drawBack(Canvas c, float cx, float cy, float s) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint p = pShape;
         p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f * dp); p.setStrokeJoin(Paint.Join.ROUND);
         Path pa = new Path();
         pa.moveTo(cx - s * 1.5f, cy); pa.lineTo(cx - s * 0.5f, cy - s); pa.lineTo(cx + s * 1.5f, cy - s); pa.lineTo(cx + s * 1.5f, cy + s); pa.lineTo(cx - s * 0.5f, cy + s); pa.close();
@@ -217,7 +245,7 @@ final class KbView extends View {
     }
 
     private void drawShift(Canvas c, float cx, float cy, float s) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint p = pShape;
         p.setColor(caps ? Store.TEAL : Color.WHITE); p.setStyle(shift || caps ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE); p.setStrokeWidth(2.2f * dp); p.setStrokeJoin(Paint.Join.ROUND);
         Path pa = new Path();
         pa.moveTo(cx, cy - s); pa.lineTo(cx + s, cy); pa.lineTo(cx + s * 0.45f, cy); pa.lineTo(cx + s * 0.45f, cy + s); pa.lineTo(cx - s * 0.45f, cy + s); pa.lineTo(cx - s * 0.45f, cy); pa.lineTo(cx - s, cy); pa.close();
@@ -285,12 +313,12 @@ final class KbView extends View {
                 String o = k.out;
                 if (page == 1 && (shift || caps) == false) o = o; // letters already upper-cased in build()
                 host.commit(o);
-                if (page == 1 && shift && !caps) { shift = false; build(); layoutKeys(); }
+                if (page == 1 && shift && !caps) { shift = false; select(); }
                 if (k.alts != null) hd.sendEmptyMessageDelayed(id, 330);
                 break;
             }
             case SPACE: host.space(); break;
-            case BKSP: host.del(); hd.sendEmptyMessageDelayed(100 + id, 380); break;
+            case BKSP: host.del(); hd.sendEmptyMessageDelayed(100 + id, 300); break;
             case ENTER: host.enter(); break;
             case PASTE: host.paste(); break;
             case LAUGH: host.commit("ههههههههه"); break;
@@ -300,7 +328,7 @@ final class KbView extends View {
                 else if (shift && now - lastShift < 400) { caps = true; }
                 else shift = !shift;
                 lastShift = now;
-                build(); layoutKeys(); down[id] = null; invalidate();
+                select(); down[id] = null; invalidate();
                 break;
             }
             case PAGE: down[id] = null; setPage(k.target); break;
@@ -323,7 +351,7 @@ final class KbView extends View {
         Key k = down[id];
         if (k == null || k.type != BKSP) return;
         host.del();
-        hd.sendEmptyMessageDelayed(100 + id, 45);
+        hd.sendEmptyMessageDelayed(100 + id, 35);
     }
 
     private void release(int id) {

@@ -52,6 +52,61 @@ public class MainActivity extends Activity {
             c.drawBitmap(b, m, p);
         }
         @Override protected void onDraw(Canvas c) { drawBg(c, sharp, getWidth(), getHeight()); }
+        float x0, y0; boolean swiping;
+        @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); swiping = false; }
+            else if (a == MotionEvent.ACTION_MOVE && !swiping && screen != S_EDIT) {
+                float dx = e.getX() - x0, dy = e.getY() - y0;
+                if (Math.abs(dx) > dp * 56 && Math.abs(dx) > Math.abs(dy) * 2) { swiping = true; return true; }
+            }
+            return false;
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (swiping && a == MotionEvent.ACTION_UP) {
+                float dx = e.getX() - x0;
+                swiping = false;
+                if (Math.abs(dx) > dp * 70) go(dx > 0 ? 1 : -1);
+            } else if (a == MotionEvent.ACTION_CANCEL) swiping = false;
+            return true;
+        }
+    }
+
+    static final int[] PAGES = {S_LIST, S_SET, S_LAY, S_IO};
+    static final String[] PNAMES = {"الاختصارات", "الإعدادات", "الشكل", "التصدير"};
+    LinearLayout tabs;
+    ScrollView sv;
+
+    int pageIdx() { for (int i = 0; i < PAGES.length; i++) if (PAGES[i] == screen) return i; return -1; }
+
+    void go(int dir) {
+        int i = pageIdx();
+        if (i < 0) return;
+        gotoPage(Math.max(0, Math.min(PAGES.length - 1, i + dir)));
+    }
+
+    void gotoPage(int n) {
+        int i = pageIdx();
+        if (n == i) return;
+        show(PAGES[n]);
+        if (i >= 0) {
+            sv.setTranslationX(n > i ? -root.getWidth() * 0.6f : root.getWidth() * 0.6f);
+            sv.setAlpha(0.2f);
+            sv.animate().translationX(0).alpha(1f).setDuration(170).start();
+        }
+    }
+
+    void updateTabs() {
+        if (tabs == null) return;
+        int cur = pageIdx();
+        tabs.setVisibility(cur < 0 ? View.GONE : View.VISIBLE);
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            TextView t = (TextView) tabs.getChildAt(i);
+            boolean on = i == cur;
+            t.setBackground(on ? box(Color.argb(90, 26, 196, 154), Store.TEAL, 12, 1) : box(Color.argb(30, 255, 255, 255), 0, 12, 0));
+            t.setTextColor(on ? Color.WHITE : 0xFFBEBEBE);
+        }
     }
 
     final class Card extends LinearLayout {
@@ -89,18 +144,21 @@ public class MainActivity extends Activity {
         Slider(Context c, int mn, int mx, int v) { super(c); min = mn; max = mx; val = v; }
         float frac() { return (val - min) / (float) (max - min); }
         @Override protected void onDraw(Canvas c) {
-            float x0 = 14 * dp, x1 = getWidth() - 14 * dp, y = getHeight() / 2f;
-            p.setColor(Color.argb(70, 255, 255, 255)); p.setStrokeWidth(4 * dp); p.setStrokeCap(Paint.Cap.ROUND);
-            c.drawLine(x0, y, x1, y, p);
-            float xm = x1 - (x1 - x0) * frac();
-            p.setColor(Store.TEAL); c.drawLine(xm, y, x1, y, p);
-            p.setColor(Color.WHITE); p.setStyle(Paint.Style.FILL); c.drawCircle(xm, y, 11 * dp, p);
-            p.setStyle(Paint.Style.STROKE); p.setColor(Store.TEAL); p.setStrokeWidth(2.5f * dp); c.drawCircle(xm, y, 11 * dp, p);
+            float x0 = 18 * dp, x1 = getWidth() - 18 * dp, y = getHeight() / 2f;
+            float th = 9 * dp;
             p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.argb(80, 255, 255, 255));
+            c.drawRoundRect(new RectF(x0 - th / 2, y - th / 2, x1 + th / 2, y + th / 2), th / 2, th / 2, p);
+            float xm = x1 - (x1 - x0) * frac();
+            p.setColor(Store.TEAL);
+            c.drawRoundRect(new RectF(xm, y - th / 2, x1 + th / 2, y + th / 2), th / 2, th / 2, p);
+            p.setColor(Color.argb(90, 0, 0, 0)); c.drawCircle(xm, y + 1.5f * dp, 15 * dp, p);
+            p.setColor(Color.WHITE); c.drawCircle(xm, y, 14 * dp, p);
+            p.setColor(Store.TEAL); c.drawCircle(xm, y, 10 * dp, p);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             getParent().requestDisallowInterceptTouchEvent(true);
-            float x0 = 14 * dp, x1 = getWidth() - 14 * dp;
+            float x0 = 18 * dp, x1 = getWidth() - 18 * dp;
             float f = 1 - (e.getX() - x0) / (x1 - x0);
             f = Math.max(0, Math.min(1, f));
             int nv = min + Math.round(f * (max - min));
@@ -222,20 +280,28 @@ public class MainActivity extends Activity {
         titleTv = tv("GaNg PoLiCe", 22, Color.WHITE);
         titleTv.setPadding(d(16), 0, d(8), 0);
         h.addView(titleTv, new LinearLayout.LayoutParams(0, -2, 1));
-        final View dots = new View(this) {
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override protected void onDraw(Canvas c) {
-                p.setColor(Color.WHITE);
-                for (int i = 0; i < 3; i++) c.drawCircle(getWidth() / 2f, getHeight() / 2f + (i - 1) * 6 * dp, 2.6f * dp, p);
-            }
-        };
-        h.addView(dots, new LinearLayout.LayoutParams(d(48), d(52)));
-        dots.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { menu(dots); } });
+        TextView kb = tv("اختيار الكيبورد", 12, 0xFFBEBEBE);
+        kb.setPadding(d(12), d(14), d(16), d(14));
+        kb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); } });
+        h.addView(kb);
         col.addView(h, new LinearLayout.LayoutParams(-1, d(52)));
+        tabs = new LinearLayout(this);
+        tabs.setBackgroundColor(Color.argb(60, 0, 0, 0));
+        tabs.setPadding(d(8), d(2), d(8), d(8));
+        for (int i = 0; i < PAGES.length; i++) {
+            final int pi = i;
+            TextView t = tv(PNAMES[i], 14, Color.WHITE);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(d(4), d(8), d(4), d(8));
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { gotoPage(pi); } });
+            tabs.addView(t, lp(0, -2, 3, 0, 3, 0));
+            ((LinearLayout.LayoutParams) t.getLayoutParams()).weight = 1;
+        }
+        col.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
         View line = new View(this);
         line.setBackgroundColor(Color.argb(70, 255, 255, 255));
         col.addView(line, new LinearLayout.LayoutParams(-1, 1));
-        ScrollView sv = new ScrollView(this);
+        sv = new ScrollView(this);
         sv.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -276,6 +342,9 @@ public class MainActivity extends Activity {
         screen = s;
         content.removeAllViews();
         list = Store.load(this);
+        updateTabs();
+        sv.setTranslationX(0); sv.setAlpha(1f);
+        sv.scrollTo(0, 0);
         switch (s) {
             case S_LIST: buildList(); break;
             case S_EDIT: buildEdit(); break;
@@ -544,10 +613,10 @@ public class MainActivity extends Activity {
         r.addView(val);
         c.addView(r, lp(-1, -2, 18, 12, 18, 0));
         final Slider s = new Slider(this, mn, mx, v);
-        final Runnable fmt = new Runnable() { public void run() { val.setText(tenth ? (s.val / 10) + "." + (s.val % 10) + unit : s.val + unit); } };
+        final Runnable fmt = new Runnable() { public void run() { val.setText("\u200E" + (tenth ? (s.val / 10) + "." + (s.val % 10) + unit : s.val + unit)); } };
         fmt.run();
         s.on = new Runnable() { public void run() { Store.puti(MainActivity.this, key, s.val); fmt.run(); applyPrev(); } };
-        c.addView(s, lp(-1, 44, 12, 0, 12, 6));
+        c.addView(s, lp(-1, 48, 12, 0, 12, 8));
     }
 
     KbView prevKb;

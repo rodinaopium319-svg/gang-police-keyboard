@@ -24,6 +24,7 @@ public class GangIme extends InputMethodService implements KbView.Host {
     final HashMap<String, Store.Sc> map = new HashMap<String, Store.Sc>();
     final HashSet<String> pref = new HashSet<String>();
     boolean anyImmediate = false;
+    boolean hasSel = false;
 
     @Override public View onCreateInputView() {
         root = new FrameLayout(this);
@@ -34,8 +35,13 @@ public class GangIme extends InputMethodService implements KbView.Host {
         return root;
     }
 
+    String lastCfg = "";
+
     void applySettings() {
         if (kv == null) return;
+        String cfg = Store.geti(this, "h", 260) + "|" + Store.geti(this, "w", 100) + "|" + Store.geti(this, "ks", 10) + "|" + Store.geti(this, "fs", 22) + "|" + Store.geti(this, "lay", 0);
+        if (cfg.equals(lastCfg)) return;
+        lastCfg = cfg;
         float d = getResources().getDisplayMetrics().density;
         int sw = getResources().getDisplayMetrics().widthPixels;
         int h = Store.geti(this, "h", 260), w = Store.geti(this, "w", 100);
@@ -65,6 +71,11 @@ public class GangIme extends InputMethodService implements KbView.Host {
         tok.setLength(0);
         applySettings();
         loadSc();
+    }
+
+    @Override public void onUpdateSelection(int os, int oe, int ns, int ne, int cs, int ce) {
+        super.onUpdateSelection(os, oe, ns, ne, cs, ce);
+        hasSel = ns != ne;
     }
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
@@ -121,9 +132,14 @@ public class GangIme extends InputMethodService implements KbView.Host {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         cc++;
-        if (tok.length() > 0) tok.setLength(tok.length() - 1);
-        ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
-        ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+        int n = tok.length();
+        if (n > 0) tok.setLength(n - 1);
+        if (!hasSel) {
+            if (android.os.Build.VERSION.SDK_INT >= 24) ic.deleteSurroundingTextInCodePoints(1, 0); else ic.deleteSurroundingText(1, 0);
+        } else {
+            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+        }
     }
 
     public void enter() {
