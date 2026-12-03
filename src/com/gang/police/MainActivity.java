@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
     }
 
     LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w > 0 ? d(w) : w, h > 0 ? d(h) : h);
         p.setMargins(d(l), d(t), d(r), d(b));
         return p;
     }
@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
     View sep() {
         View v = new View(this);
         v.setBackgroundColor(Color.argb(50, 255, 255, 255));
-        v.setLayoutParams(lp(-1, 1, 16, 0, 16, 0));
+        LinearLayout.LayoutParams sp1 = new LinearLayout.LayoutParams(-1, 1); sp1.setMargins(d(16), 0, d(16), 0); v.setLayoutParams(sp1);
         return v;
     }
 

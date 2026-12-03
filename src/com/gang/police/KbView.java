@@ -191,9 +191,9 @@ final class KbView extends View {
         float cx = r.centerX(), cy = r.centerY();
         if (k.type == BKSP) { drawBack(c, cx, cy, Math.min(r.height(), r.width()) * 0.3f); return; }
         if (k.type == SHIFT) { drawShift(c, cx, cy, r.height() * 0.28f); return; }
-        float size = fs * dp;
+        float size = Math.min(fs * dp, k.cap.height() * 0.5f);
         boolean multi = k.lab.length() > 1;
-        if (k.type == SPACE) size = fs * dp * 0.7f; else if (multi) size = fs * dp * 0.78f;
+        if (k.type == SPACE) size *= 0.7f; else if (multi) size *= 0.78f;
         pTxt.setTextSize(size);
         float tw = pTxt.measureText(k.lab), mw = r.width() - 10 * dp;
         if (tw > mw && tw > 0) pTxt.setTextSize(size * mw / tw);
@@ -201,7 +201,7 @@ final class KbView extends View {
         Paint.FontMetrics fm = pTxt.getFontMetrics();
         c.drawText(k.lab, cx, cy - (fm.ascent + fm.descent) / 2, pTxt);
         if (k.hint != null) {
-            pHint.setTextSize(fs * dp * 0.45f);
+            pHint.setTextSize(Math.min(fs * dp, k.cap.height() * 0.5f) * 0.45f);
             c.drawText(k.hint, r.right - 9 * dp, r.top + 6 * dp + fs * dp * 0.38f, pHint);
         }
     }
