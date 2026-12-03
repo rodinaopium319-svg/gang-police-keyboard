@@ -77,7 +77,7 @@ public class GangIme extends InputMethodService implements KbView.Host {
         if (ic == null) return;
         cc++;
         ic.commitText(s, 1);
-        if (s.length() == 1 && !Character.isWhitespace(s.charAt(0)) && (Character.isLetterOrDigit(s.charAt(0)) || s.charAt(0) > 127)) {
+        if (s.length() == 1 && Character.isLetterOrDigit(s.charAt(0))) {
             tok.append(s);
             if (anyImmediate && tok.length() <= 24) {
                 Store.Sc sc = map.get(tok.toString());
