@@ -321,7 +321,7 @@ final class KbView extends View {
             case BKSP: host.del(); hd.sendEmptyMessageDelayed(100 + id, 300); break;
             case ENTER: host.enter(); break;
             case PASTE: host.paste(); break;
-            case LAUGH: host.commit("ههههههههه"); break;
+            case LAUGH: host.commit("هههههههه بي دي هههههههههههههههههههههههههههههههههههههههههههههههههه"); break;
             case SHIFT: {
                 long now = System.currentTimeMillis();
                 if (caps) { caps = false; shift = false; }
