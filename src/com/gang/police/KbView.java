@@ -40,6 +40,7 @@ final class KbView extends View {
     long lastShift = 0;
     ArrayList<ArrayList<Key>> rows = new ArrayList<ArrayList<Key>>();
     Bitmap cache, photo;
+    final Paint pPopBg = new Paint(Paint.ANTI_ALIAS_FLAG), pPopLn = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint pShape = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint pCap = new Paint(Paint.ANTI_ALIAS_FLAG), pLine = new Paint(Paint.ANTI_ALIAS_FLAG), pTxt = new Paint(Paint.ANTI_ALIAS_FLAG), pHint = new Paint(Paint.ANTI_ALIAS_FLAG), pHi = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Key[] down = new Key[24];
@@ -55,6 +56,7 @@ final class KbView extends View {
         Typeface tf = Store.font(c);
         pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setShadowLayer(3 * dp, 0, dp, Color.argb(200, 0, 0, 0)); pTxt.setTextAlign(Paint.Align.CENTER);
         pHint.setTypeface(tf); pHint.setColor(Store.TEAL); pHint.setTextAlign(Paint.Align.CENTER);
+        pPopBg.setColor(Color.argb(240, 20, 20, 20)); pPopLn.setStyle(Paint.Style.STROKE); pPopLn.setColor(Color.WHITE); pPopLn.setStrokeWidth(1.5f * dp);
         pCap.setColor(Color.argb(80, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
         pLine.setColor(Color.argb(200, 240, 240, 240)); pLine.setStyle(Paint.Style.STROKE); pLine.setStrokeWidth(dp);
         pHi.setColor(Color.argb(190, 26, 196, 154)); pHi.setStyle(Paint.Style.FILL);
@@ -270,9 +272,9 @@ final class KbView extends View {
         if (cache != null) c.drawBitmap(cache, 0, 0, null);
         for (Key k : down) if (k != null) drawKey(c, k, true);
         if (popAlts != null) {
-            Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG); bg.setColor(Color.argb(240, 20, 20, 20));
+            Paint bg = pPopBg;
             c.drawRoundRect(popRect, 12 * dp, 12 * dp, bg);
-            Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG); ln.setStyle(Paint.Style.STROKE); ln.setColor(Color.WHITE); ln.setStrokeWidth(1.5f * dp);
+            Paint ln = pPopLn;
             c.drawRoundRect(popRect, 12 * dp, 12 * dp, ln);
             float cw = popRect.width() / popAlts.length;
             pTxt.setTextSize(fs * dp * 1.1f); pTxt.setColor(Color.WHITE);
