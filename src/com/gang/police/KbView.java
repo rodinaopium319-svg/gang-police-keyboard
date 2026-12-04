@@ -107,7 +107,7 @@ final class KbView extends View {
     }
 
     void build() {
-        rows.clear();
+        rows = new ArrayList<ArrayList<Key>>();
         ArrayList<Key> r;
         if (page == 0) {
             ArrayList<Key> a, b, c;
