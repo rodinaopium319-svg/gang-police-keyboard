@@ -55,7 +55,7 @@ final class KbView extends View {
         Typeface tf = Store.font(c);
         pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setShadowLayer(3 * dp, 0, dp, Color.argb(200, 0, 0, 0)); pTxt.setTextAlign(Paint.Align.CENTER);
         pHint.setTypeface(tf); pHint.setColor(Store.TEAL); pHint.setTextAlign(Paint.Align.CENTER);
-        pCap.setColor(Color.argb(38, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
+        pCap.setColor(Color.argb(80, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
         pLine.setColor(Color.argb(200, 240, 240, 240)); pLine.setStyle(Paint.Style.STROKE); pLine.setStrokeWidth(dp);
         pHi.setColor(Color.argb(190, 26, 196, 154)); pHi.setStyle(Paint.Style.FILL);
         hd = new Handler(Looper.getMainLooper()) {
@@ -212,7 +212,7 @@ final class KbView extends View {
             final int g = gen;
             for (int i = 0; i < 5; i++) {
                 final int s = i;
-                hd.postDelayed(new Runnable() { public void run() { if (g == gen && rowSets[s] == null) { renderState(s); select(); } } }, 120 + i * 40);
+                hd.postDelayed(new Runnable() { public void run() { if (g == gen && rowSets[s] == null) { renderState(s); select(); } } }, 500 + i * 200);
             }
         }
     }

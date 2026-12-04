@@ -51,7 +51,21 @@ public class MainActivity extends Activity {
             m.postTranslate((w - b.getWidth() * s) / 2, 0);
             c.drawBitmap(b, m, p);
         }
-        @Override protected void onDraw(Canvas c) { drawBg(c, sharp, getWidth(), getHeight()); }
+        Bitmap sharpFull, blurFull;
+        Bitmap scaleCrop(Bitmap b, int w, int h) {
+            if (b == null) return null;
+            float sc = Math.max(w / (float) b.getWidth(), h / (float) b.getHeight());
+            int sw = Math.round(b.getWidth() * sc), sh = Math.max(h, Math.round(b.getHeight() * sc));
+            Bitmap big = Bitmap.createScaledBitmap(b, sw, sh, true);
+            int x = Math.max(0, (sw - w) / 2);
+            return Bitmap.createBitmap(big, x, 0, Math.min(w, sw), h);
+        }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            if (w > 0 && h > 0) { sharpFull = scaleCrop(sharp, w, h); blurFull = scaleCrop(blur, w, h); }
+        }
+        @Override protected void onDraw(Canvas c) {
+            if (sharpFull != null) c.drawBitmap(sharpFull, 0, 0, null); else c.drawColor(0xFF1b1b1b);
+        }
         float x0, y0; boolean swiping;
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
@@ -128,7 +142,7 @@ public class MainActivity extends Activity {
             c.save();
             c.clipPath(path);
             c.translate(b[0] - a[0], b[1] - a[1]);
-            root.drawBg(c, root.blur, root.getWidth(), root.getHeight());
+            if (root.blurFull != null) c.drawBitmap(root.blurFull, 0, 0, null);
             c.restore();
             c.drawRoundRect(r, rad, rad, fill);
             if (sel) { line.setColor(Store.TEAL); line.setStrokeWidth(dp * 2.5f); } else { line.setColor(Color.argb(170, 235, 235, 235)); line.setStrokeWidth(dp * 1.2f); }
@@ -280,10 +294,13 @@ public class MainActivity extends Activity {
         titleTv = tv("GaNg PoLiCe", 22, Color.WHITE);
         titleTv.setPadding(d(16), 0, d(8), 0);
         h.addView(titleTv, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView kb = tv("اختيار الكيبورد", 12, 0xFFBEBEBE);
-        kb.setPadding(d(12), d(14), d(16), d(14));
+        TextView kb = tv("اختيار الكيبورد", 12, Store.TEAL);
+        kb.setGravity(Gravity.CENTER);
+        kb.setPadding(d(14), d(7), d(14), d(7));
+        kb.setBackground(box(Color.argb(30, 26, 196, 154), Color.argb(200, 26, 196, 154), 18, 1));
         kb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); } });
-        h.addView(kb);
+        LinearLayout.LayoutParams kbp = new LinearLayout.LayoutParams(-2, -2); kbp.setMargins(d(12), 0, d(12), 0);
+        h.addView(kb, kbp);
         col.addView(h, new LinearLayout.LayoutParams(-1, d(52)));
         tabs = new LinearLayout(this);
         tabs.setBackgroundColor(Color.argb(60, 0, 0, 0));
