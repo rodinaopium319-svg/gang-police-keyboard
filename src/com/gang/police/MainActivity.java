@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
             return Bitmap.createBitmap(big, x, 0, Math.min(w, sw), h);
         }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-            if (w > 0 && h > 0) { sharpFull = scaleCrop(sharp, w, h); blurFull = scaleCrop(blur, w, h); }
+            if (w > 0 && h > 0) { sharpFull = scaleCrop(sharp, w, h); }
         }
         @Override protected void onDraw(Canvas c) {
             if (sharpFull != null) c.drawBitmap(sharpFull, 0, 0, null); else c.drawColor(0xFF1b1b1b);
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
             c.save();
             c.clipPath(path);
             c.translate(b[0] - a[0], b[1] - a[1]);
-            if (root.blurFull != null) c.drawBitmap(root.blurFull, 0, 0, null);
+            c.drawColor(Color.argb(95, 8, 8, 10));
             c.restore();
             c.drawRoundRect(r, rad, rad, fill);
             if (sel) { line.setColor(Store.TEAL); line.setStrokeWidth(dp * 2.5f); } else { line.setColor(Color.argb(170, 235, 235, 235)); line.setStrokeWidth(dp * 1.2f); }

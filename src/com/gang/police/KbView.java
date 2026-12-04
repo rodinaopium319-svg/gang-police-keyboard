@@ -54,10 +54,10 @@ final class KbView extends View {
         dp = c.getResources().getDisplayMetrics().density;
         photo = Store.bmp(c, "k.webp");
         Typeface tf = Store.font(c);
-        pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setTextAlign(Paint.Align.CENTER);
+        pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setShadowLayer(3 * dp, 0, dp, Color.argb(200, 0, 0, 0)); pTxt.setTextAlign(Paint.Align.CENTER);
         pHint.setTypeface(tf); pHint.setColor(Store.TEAL); pHint.setTextAlign(Paint.Align.CENTER);
         pPopBg.setColor(Color.argb(240, 20, 20, 20)); pPopLn.setStyle(Paint.Style.STROKE); pPopLn.setColor(Color.WHITE); pPopLn.setStrokeWidth(1.5f * dp);
-        pCap.setColor(Color.argb(236, 22, 22, 24)); pCap.setStyle(Paint.Style.FILL);
+        pCap.setColor(Color.argb(80, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
         pLine.setColor(Color.argb(200, 240, 240, 240)); pLine.setStyle(Paint.Style.STROKE); pLine.setStrokeWidth(dp);
         pHi.setColor(Color.argb(190, 26, 196, 154)); pHi.setStyle(Paint.Style.FILL);
         hd = new Handler(Looper.getMainLooper()) {
@@ -165,6 +165,7 @@ final class KbView extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { layoutKeys(); }
 
+    float lsz;
     void rects(int W, int H) {
         float rh = H / (float) rows.size();
         float gap = dp * (5f - (ksz - 5) * 0.4f);
@@ -180,6 +181,11 @@ final class KbView extends View {
                 x += wp;
             }
         }
+        float mw = Float.MAX_VALUE, mh = Float.MAX_VALUE;
+        for (ArrayList<Key> r : rows) for (Key k : r)
+            if (k.type == CHAR && k.lab.length() == 1) { mw = Math.min(mw, k.cap.width()); mh = Math.min(mh, k.cap.height()); }
+        if (mw == Float.MAX_VALUE) { mw = W / 10f; mh = H / 4f; }
+        lsz = Math.min(fs * dp, Math.min(mh * 0.5f, mw * 0.8f));
     }
 
     void renderState(int s) {
@@ -235,17 +241,20 @@ final class KbView extends View {
         float cx = r.centerX(), cy = r.centerY();
         if (k.type == BKSP) { drawBack(c, cx, cy, Math.min(r.height(), r.width()) * 0.3f); return; }
         if (k.type == SHIFT) { drawShift(c, cx, cy, r.height() * 0.28f); return; }
-        float size = Math.min(fs * dp, k.cap.height() * 0.5f);
         boolean multi = k.lab.length() > 1;
+        boolean single = k.type == CHAR && !multi;
+        float size = single ? lsz : Math.min(fs * dp, k.cap.height() * 0.5f);
         if (k.type == SPACE) size *= 0.7f; else if (multi) size *= 0.78f;
         pTxt.setTextSize(size);
-        float tw = pTxt.measureText(k.lab), mw = r.width() - 10 * dp;
-        if (tw > mw && tw > 0) pTxt.setTextSize(size * mw / tw);
+        if (!single) {
+            float tw = pTxt.measureText(k.lab), mw = r.width() - 10 * dp;
+            if (tw > mw && tw > 0) pTxt.setTextSize(size * mw / tw);
+        }
         if (k.type == SPACE) pTxt.setColor(0xEBEBEBFF | 0xFF000000); else pTxt.setColor(Color.WHITE);
         Paint.FontMetrics fm = pTxt.getFontMetrics();
         c.drawText(k.lab, cx, cy - (fm.ascent + fm.descent) / 2, pTxt);
         if (k.hint != null) {
-            pHint.setTextSize(Math.min(fs * dp, k.cap.height() * 0.5f) * 0.45f);
+            pHint.setTextSize(lsz * 0.45f);
             c.drawText(k.hint, r.right - 9 * dp, r.top + 6 * dp + fs * dp * 0.38f, pHint);
         }
     }
