@@ -54,10 +54,10 @@ final class KbView extends View {
         dp = c.getResources().getDisplayMetrics().density;
         photo = Store.bmp(c, "k.webp");
         Typeface tf = Store.font(c);
-        pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setShadowLayer(3 * dp, 0, dp, Color.argb(200, 0, 0, 0)); pTxt.setTextAlign(Paint.Align.CENTER);
+        pTxt.setTypeface(tf); pTxt.setColor(Color.WHITE); pTxt.setTextAlign(Paint.Align.CENTER);
         pHint.setTypeface(tf); pHint.setColor(Store.TEAL); pHint.setTextAlign(Paint.Align.CENTER);
         pPopBg.setColor(Color.argb(240, 20, 20, 20)); pPopLn.setStyle(Paint.Style.STROKE); pPopLn.setColor(Color.WHITE); pPopLn.setStrokeWidth(1.5f * dp);
-        pCap.setColor(Color.argb(80, 0, 0, 0)); pCap.setStyle(Paint.Style.FILL);
+        pCap.setColor(Color.argb(236, 22, 22, 24)); pCap.setStyle(Paint.Style.FILL);
         pLine.setColor(Color.argb(200, 240, 240, 240)); pLine.setStyle(Paint.Style.STROKE); pLine.setStrokeWidth(dp);
         pHi.setColor(Color.argb(190, 26, 196, 154)); pHi.setStyle(Paint.Style.FILL);
         hd = new Handler(Looper.getMainLooper()) {
