@@ -153,6 +153,7 @@ final class KbView extends View {
     @SuppressWarnings("unchecked")
     void select() {
         int s = st();
+        if (rowSets[s] == null) renderState(s);
         if (rowSets[s] == null) return;
         rows = (ArrayList<ArrayList<Key>>) rowSets[s];
         cache = caches[s];
@@ -179,28 +180,41 @@ final class KbView extends View {
         }
     }
 
-    void layoutKeys() {
+    void renderState(int s) {
         int W = getWidth(), H = getHeight();
         if (W <= 0 || H <= 0) return;
         int sp = page; boolean ss = shift, sc = caps;
-        for (int s = 0; s < 5; s++) {
-            page = s == 0 ? 0 : s == 4 ? 2 : 1; shift = s == 2; caps = s == 3;
-            build();
-            rects(W, H);
-            if (caches[s] != null) caches[s].recycle();
-            Bitmap bm = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(bm);
-            if (preview) { } else if (photo != null) {
-                float sc2 = Math.max(W / (float) photo.getWidth(), H / (float) photo.getHeight());
-                Matrix m = new Matrix(); m.postScale(sc2, sc2);
-                c.drawBitmap(photo, m, new Paint(Paint.FILTER_BITMAP_FLAG));
-            } else c.drawColor(0xFF202020);
-            for (ArrayList<Key> r : rows) for (Key k : r) drawKey(c, k, false);
-            caches[s] = bm; rowSets[s] = rows;
-            if (preview && s == 1) break;
-        }
+        page = s == 0 ? 0 : s == 4 ? 2 : 1; shift = s == 2; caps = s == 3;
+        build();
+        rects(W, H);
+        if (caches[s] != null) caches[s].recycle();
+        Bitmap bm = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bm);
+        if (preview) { } else if (photo != null) {
+            float sc2 = Math.max(W / (float) photo.getWidth(), H / (float) photo.getHeight());
+            Matrix m = new Matrix(); m.postScale(sc2, sc2);
+            c.drawBitmap(photo, m, new Paint(Paint.FILTER_BITMAP_FLAG));
+        } else c.drawColor(0xFF202020);
+        for (ArrayList<Key> r : rows) for (Key k : r) drawKey(c, k, false);
+        caches[s] = bm; rowSets[s] = rows;
         page = sp; shift = ss; caps = sc;
+    }
+
+    int gen = 0;
+
+    void layoutKeys() {
+        if (getWidth() <= 0 || getHeight() <= 0) return;
+        gen++;
+        for (int i = 0; i < 5; i++) rowSets[i] = null;
+        renderState(st());
         select();
+        if (!preview) {
+            final int g = gen;
+            for (int i = 0; i < 5; i++) {
+                final int s = i;
+                hd.postDelayed(new Runnable() { public void run() { if (g == gen && rowSets[s] == null) { renderState(s); select(); } } }, 120 + i * 40);
+            }
+        }
     }
 
     private void drawKey(Canvas c, Key k, boolean pressed) {
@@ -283,6 +297,7 @@ final class KbView extends View {
         if (preview) return false;
         int a = e.getActionMasked();
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) {
+            if (a == MotionEvent.ACTION_DOWN && android.os.Build.VERSION.SDK_INT >= 21) requestUnbufferedDispatch(e);
             int i = e.getActionIndex();
             press(e.getPointerId(i), e.getX(i), e.getY(i));
         } else if (a == MotionEvent.ACTION_MOVE) {
@@ -318,7 +333,7 @@ final class KbView extends View {
                 break;
             }
             case SPACE: host.space(); break;
-            case BKSP: host.del(); hd.sendEmptyMessageDelayed(100 + id, 300); break;
+            case BKSP: host.del(); hd.sendEmptyMessageDelayed(100 + id, 260); break;
             case ENTER: host.enter(); break;
             case PASTE: host.paste(); break;
             case LAUGH: host.commit("هههههههه بي دي هههههههههههههههههههههههههههههههههههههههههههههههههه"); break;
@@ -351,7 +366,7 @@ final class KbView extends View {
         Key k = down[id];
         if (k == null || k.type != BKSP) return;
         host.del();
-        hd.sendEmptyMessageDelayed(100 + id, 35);
+        hd.sendEmptyMessageDelayed(100 + id, 30);
     }
 
     private void release(int id) {
